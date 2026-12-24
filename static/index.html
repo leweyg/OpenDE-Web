@@ -5,7 +5,6 @@
         <meta charset=utf-8>
         <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name=viewport>
         <title>OpenDE — Full Game</title>
-        <link rel=preconnect href="https://storage.googleapis.com" crossorigin>
         <style>
             :root {
                 --background: #1a1a1a;
@@ -146,6 +145,90 @@
                 background: #244653;
             }
 
+            #game-code-menus {
+                position: relative;
+                z-index: 1;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+                min-inline-size: 0;
+                margin: 8px 0;
+                padding: 0;
+                border: 0;
+            }
+
+            #game-code-menus summary {
+                cursor: pointer;
+            }
+
+            #game-code-menus > details > summary {
+                box-sizing: border-box;
+                min-height: 44px;
+                padding: 12px 6px;
+                text-align: center;
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                overflow-wrap: anywhere;
+            }
+
+            #game-code-menus > details[open] > summary {
+                border-color: var(--accent);
+            }
+
+            .game-code-panel {
+                position: absolute;
+                top: calc(100% + 4px);
+                left: 0;
+                box-sizing: border-box;
+                width: min(26rem, 100%);
+                max-height: min(24rem, 55vh);
+                overflow: auto;
+                padding: 8px;
+                background: #252727;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+            }
+
+            #game-code-spawns {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+
+            #game-code-passwords {
+                right: 0;
+                left: auto;
+            }
+
+            .game-code-panel summary {
+                padding: 8px;
+            }
+
+            .game-code-panel details > div {
+                padding-inline-start: 10px;
+            }
+
+            .game-code-panel p {
+                margin: 4px 8px 8px;
+                font-size: .9em;
+            }
+
+            .game-code-panel button {
+                display: block;
+                width: 100%;
+                min-height: 36px;
+                padding: 6px 8px;
+                background: transparent;
+                border: 0;
+                text-align: left;
+                overflow-wrap: anywhere;
+            }
+
+            .game-code-panel button:hover,
+            .game-code-panel button:focus-visible {
+                background: #244653;
+            }
+
             section {
                 padding: 4px 20px;
                 background: var(--panel);
@@ -196,9 +279,28 @@
                     <button type=button class=item-control data-action=jump-forward>Jump+Fwd <span class=shortcut-hint>(W + Space)</span></button>
                     <button type=button class=item-control data-key=End>Recenter <span class=shortcut-hint data-web="End" data-classic="End">(End)</span></button>
                     <button type=button class=item-control data-key=KeyX id=shortcut-crouch aria-pressed=false>Crouch <span class=shortcut-hint>(X)</span></button>
+                    <button type=button class=item-control data-cheat-key=KeyY>Hack <span class=shortcut-hint>(Y)</span></button>
+                    <button type=button class=item-control data-cheat-key=KeyU>Destroy <span class=shortcut-hint>(U)</span></button>
+                    <button type=button class=item-control data-cheat-key=KeyP>Crowbar <span class=shortcut-hint>(P)</span></button>
                     <button type=button class=item-control disabled id=fullscreen>Fullscreen</button>
                     <button type=button class=item-control data-key=Escape>Menu <span class=shortcut-hint>(Esc)</span></button>
                     <button type=button class=item-control data-key=Tab>Items <span class=shortcut-hint data-web="Tab" data-classic="I">(Tab)</span></button>
+                </fieldset>
+                <fieldset disabled id=game-code-menus aria-label="Game codes">
+                    <details>
+                        <summary>Cheats</summary>
+                        <div class=game-code-panel id=game-code-cheats></div>
+                    </details>
+                    <details>
+                        <summary>Spawns</summary>
+                        <div class=game-code-panel id=game-code-spawns></div>
+                    </details>
+                    <details>
+                        <summary>Passwords</summary>
+                        <div class=game-code-panel id=game-code-passwords>
+                            <p>Open a computer or ATM and select the first login field.</p>
+                        </div>
+                    </details>
                 </fieldset>
             </div>
             <section>
@@ -211,10 +313,11 @@
                         href=https://github.com/jarmitage99/OpenDE>github.com/jarmitage99/OpenDE</a></p>
                 <h2>Controls</h2>
                 <p>WASD to move, LMB to fire, RMB to use. ESC opens the main menu. Checked Web Controls enables web controls; uncheck it for the original game bindings.</p>
-                <p>Classic: [ to zoom, ; to reload, I for inventory, X to hold crouch, F or End to recenter, Backspace to equip/unequip, Tab to drop, and the mouse wheel to cycle items. C/Z turn and R/V look up/down.</p>
+                <p>Classic: [ to zoom, ; to reload, I for inventory, X to hold crouch, F or End to recenter, Tab to drop, and the mouse wheel to cycle items. C/Z turn and R/V look up/down.</p>
                 <p>In Web mode, scroll up to walk backward; scroll down to walk forward. Keep scrolling to keep moving.</p>
                 <p>Scroll left to turn right; scroll right to turn left. Turning is slower. Scroll diagonally to move and turn at the same time.</p>
-                <p>In Web mode, hold C to crouch, X to toggle crouch, T to throw/drop, Y to equip/unequip your weapon, F/V for next/previous weapon/item, R to reload, Z to zoom.</p>
+                <p>In Web mode, hold C to crouch, X to toggle crouch, T to throw/drop, F/V for next/previous weapon/item, R to reload, Z to zoom.</p>
+                <p>Backspace equips or unequips. In Web mode, Y opens the targeted door or device, P spawns a crowbar, I toggles invincibility, and U destroys the targeted object.</p>
                 <p>On touchscreens, drag one finger right away to move or turn. Hold still to use, then drag to look around. With two fingers, drag the left finger to move or strafe and the right finger to look. Tap to fire or select, or double-tap to recenter the view.</p>
                 <p>Settings and saved games are kept in browser storage.</p>
             </section>
@@ -287,7 +390,8 @@
                 screenElement.requestFullscreen().catch(error => console.error("Fullscreen failed", error));
             }, true);
         </script>
-        <script src="controls.js?v=20261118-13"></script>
+        <script src="controls.js?v=20261209-3"></script>
+        <script src="game-code-menus.js?v=20261209-2"></script>
         <script src=lifecycle.js></script>
         <script async src=deusex.js></script>
     </body>

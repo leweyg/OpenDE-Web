@@ -1,6 +1,7 @@
 (() => {
     const canvas = document.getElementById("canvas");
     const shortcuts = document.getElementById("game-shortcuts");
+    const codeMenus = document.getElementById("game-code-menus");
     const crouchShortcut = document.getElementById("shortcut-crouch");
     const touchLaptop = document.getElementById("touch-laptop");
     const touchLaptopEnabled = () => touchLaptop?.checked ?? true;
@@ -42,6 +43,8 @@
         End: { key: "End", code: "End", keyCode: 35, which: 35 },
         Space: { key: " ", code: "Space", keyCode: 32, which: 32 },
         Backspace: { key: "Backspace", code: "Backspace", keyCode: 8, which: 8 },
+        Backquote: { key: "`", code: "Backquote", keyCode: 192, which: 192 },
+        Enter: { key: "Enter", code: "Enter", keyCode: 13, which: 13 },
         Tab: { key: "Tab", code: "Tab", keyCode: 9, which: 9 },
         KeyI: { key: "i", code: "KeyI", keyCode: 73, which: 73 },
         Semicolon: { key: ";", code: "Semicolon", keyCode: 186, which: 186 },
@@ -55,10 +58,10 @@
     const touchLookKeys = [
         ["KeyZ", "KeyC", "Delete", "PageDown"]
     ];
-    // Targets are the actions bound in the shipped demo's User.ini.
-    // Use the shipped letter binding; function-key translation varies in the web build.
     const remappedKeys = { KeyT: "Tab", KeyZ: "BracketLeft", KeyR: "Semicolon", KeyY: "Backspace", Tab: "KeyI" };
+    if (codeMenus) delete remappedKeys.KeyY;
     const remappedHeld = new Map();
+    const cheatKeysHeld = new Set();
     const cycleKeysHeld = new Set();
     const physicalKeys = new Set();
     const syntheticEvents = new WeakSet();
@@ -149,7 +152,9 @@
         let inInput = false;
         const lines = restoredSections.flatMap(section => section.name
             ? [`[${section.name}]`, ...section.lines] : section.lines);
-        const bindings = {};
+        // The retail INI leaves Tilde blank. Talk opens Engine.Console's
+        // one-line prompt without requiring cheats to already be enabled.
+        const bindings = codeMenus ? { Tilde: "Talk" } : {};
         // Unbound keypad keys carry web-only slow look axes; native C/Z retain
         // the original turning speeds. Ignore these helper keys in Classic mode.
         const keypad = new Map(Array.from(originalInput.matchAll(/^\s*NumPad([0-7])[^\S\r\n]*=([^\r\n]*)/gim),
@@ -209,13 +214,39 @@
         previousRuntimeInitialized?.();
     };
 
-    function sendKey(type, code) {
+    function sendKeyboardEvent(type, options) {
         // SDL's Emscripten keyboard handler reads both code and legacy keyCode.
-        const event = new KeyboardEvent(type, {
-            ...keys[code], bubbles: true, cancelable: true
-        });
+        const event = new KeyboardEvent(type, { ...options, bubbles: true, cancelable: true });
+        for (const property of ["keyCode", "which", "charCode"]) {
+            if (property in options && event[property] !== options[property]) {
+                Object.defineProperty(event, property, { value: options[property] });
+            }
+        }
         syntheticEvents.add(event);
         canvas.dispatchEvent(event);
+    }
+
+    function sendKey(type, code) {
+        sendKeyboardEvent(type, keys[code]);
+    }
+
+    if (codeMenus) {
+        Module.sendGameInput = steps => {
+            if (!ready) return;
+            canvas.focus({ preventScroll: true });
+            for (const step of steps) {
+                if (step.key) {
+                    sendKey("keydown", step.key);
+                    sendKey("keyup", step.key);
+                } else {
+                    // SDL turns keypress charCode into text input. Sending only
+                    // the text event keeps printable keys out of game bindings.
+                    for (const key of step.text) {
+                        sendKeyboardEvent("keypress", { key, charCode: key.codePointAt(0) });
+                    }
+                }
+            }
+        };
     }
 
     function releaseRecenter() {
@@ -287,6 +318,10 @@
     shortcuts?.addEventListener("click", event => {
         const button = event.target.closest("button");
         if (!ready || !button) return;
+        if (button.dataset.cheatKey) {
+            Module.cheatShortcuts?.get(button.dataset.cheatKey)?.();
+            return;
+        }
         if (event.detail) canvas.focus({ preventScroll: true });
         if (button.dataset.action === "jump-forward") {
             startForwardJump();
@@ -355,6 +390,17 @@
 
     window.addEventListener("keydown", event => {
         if (syntheticEvents.has(event)) return;
+        const cheat = Module.cheatShortcuts?.get(event.code);
+        if (cheat && touchLaptopEnabled() && ready && overGame(event) &&
+            !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!event.repeat && !cheatKeysHeld.has(event.code)) {
+                cheatKeysHeld.add(event.code);
+                cheat();
+            }
+            return;
+        }
         if (!touchLaptopEnabled() && overGame(event)) physicalKeys.add(event.code);
         if (!touchLaptopEnabled() && helperKeys.has(event.code)) {
             event.stopImmediatePropagation();
@@ -403,6 +449,11 @@
     }, true);
     window.addEventListener("keyup", event => {
         if (syntheticEvents.has(event)) return;
+        if (cheatKeysHeld.delete(event.code)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         physicalKeys.delete(event.code);
         if (!touchLaptopEnabled() && helperKeys.has(event.code)) {
             event.stopImmediatePropagation();
@@ -739,6 +790,7 @@
         releaseCrouch();
         for (const code of remappedHeld.values()) sendKey("keyup", code);
         remappedHeld.clear();
+        cheatKeysHeld.clear();
         cycleKeysHeld.clear();
         for (const code of physicalKeys) {
             if (keys[code]) sendKey("keyup", code);

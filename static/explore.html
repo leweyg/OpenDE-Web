@@ -14,58 +14,148 @@
         }
         main { max-width: 640px; margin: 48px auto; padding: 0 20px; }
         h1 { font-size: 28px; }
-        ul { list-style: none; padding: 0; }
-        li { margin: 16px 0; }
         a {
-            display: block;
-            padding: 20px;
-            border: 1px solid #969999;
-            border-radius: 8px;
             color: #58b3d7;
-            text-decoration: none;
+            text-underline-offset: 0.15em;
         }
-        a:hover, a:focus-visible { background: #303333; }
-        strong { display: block; font-size: 20px; text-decoration: underline; }
-        span { color: #d9d9d9; }
+        a:hover, a:focus-visible { color: #a3dcf2; }
+        .levels, .levels ul { padding-inline-start: 1.5rem; }
+        .levels > li { margin-block: 1rem; }
+        .levels > li > a { font-size: 1.125rem; font-weight: 650; }
+        .levels ul { margin-block: 0.25rem 0; }
+        .levels ul li { margin-block: 0.25rem; }
     </style>
 </head>
 <body>
     <main>
         <h1>Explore OpenDE</h1>
-        <p>Play Deus Ex GOTY. Files download as needed and are cached for later visits.</p>
-        <ul>
-            <li><a href="index.html">
-                <strong>Main Menu</strong>
-                <span>Start normally at the game's main menu.</span>
-            </a></li>
-            <li><a href="index.html?level=training">
-                <strong>Training: Basics</strong>
-                <span>Learn the controls in the training level.</span>
-            </a></li>
-            <li><a href="index.html?level=training_combat">
-                <strong>Training: Combat</strong>
-                <span>Start the combat training section.</span>
-            </a></li>
-            <li><a href="index.html?level=training_final">
-                <strong>Training: Stealth</strong>
-                <span>Start the final training section.</span>
-            </a></li>
-            <li><a href="index.html?level=game">
-                <strong>UNATCO/Liberty Island</strong>
-                <span>Start the main game on Liberty Island.</span>
-            </a></li>
-            <li><a href="index.html?level=unatco_hq">
-                <strong>UNATCO Headquarters</strong>
-                <span>Jump directly into UNATCO headquarters.</span>
-            </a></li>
-            <li><a href="index.html?map=02_NYC_Street">
-                <strong>Hell’s Kitchen</strong>
-                <span>Visit New York beyond the demo’s opening mission.</span>
-            </a></li>
-            <li><a href="index.html?map=06_HongKong_WanChai_Market">
-                <strong>Hong Kong</strong>
-                <span>Explore the Wan Chai market.</span>
-            </a></li>
+        <p>Play Deus Ex GOTY from the <a href="index.html">Main Menu</a> or jump directly to a level. Game files download as needed and are cached for later visits.</p>
+        <ul class="levels">
+            <li><a href="index.html?map=00_Training">Training – Basics</a>
+                <ul>
+                    <li><a href="index.html?map=00_TrainingCombat">Combat Training</a></li>
+                    <li><a href="index.html?map=00_TrainingFinal">Stealth Training</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=00_Intro">Opening Cinematic</a></li>
+            <li><a href="index.html?map=01_NYC_UNATCOIsland">Liberty Island – First Assignment</a>
+                <ul>
+                    <li><a href="index.html?map=01_NYC_UNATCOHQ">UNATCO Headquarters</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=02_NYC_BatteryPark">Battery Park and Hell’s Kitchen</a>
+                <ul>
+                    <li><a href="index.html?map=02_NYC_Street">Hell’s Kitchen Streets</a></li>
+                    <li><a href="index.html?map=02_NYC_Hotel">’Ton Hotel</a></li>
+                    <li><a href="index.html?map=02_NYC_Bar">Underworld Tavern</a></li>
+                    <li><a href="index.html?map=02_NYC_FreeClinic">Free Clinic</a></li>
+                    <li><a href="index.html?map=02_NYC_Smug">Smuggler’s Hideout</a></li>
+                    <li><a href="index.html?map=02_NYC_Underground">New York Sewers</a></li>
+                    <li><a href="index.html?map=02_NYC_Warehouse">Warehouse District</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=03_NYC_UNATCOIsland">Liberty Island – Return to UNATCO</a>
+                <ul>
+                    <li><a href="index.html?map=03_NYC_UNATCOHQ">UNATCO Headquarters</a></li>
+                    <li><a href="index.html?map=03_NYC_BatteryPark">Battery Park</a></li>
+                    <li><a href="index.html?map=03_NYC_BrooklynBridgeStation">Brooklyn Bridge Station</a></li>
+                    <li><a href="index.html?map=03_NYC_MolePeople">Mole People Tunnels</a></li>
+                    <li><a href="index.html?map=03_NYC_AirfieldHeliBase">Airfield Helibase</a></li>
+                    <li><a href="index.html?map=03_NYC_Airfield">Airfield</a></li>
+                    <li><a href="index.html?map=03_NYC_Hangar">Aircraft Hangar</a></li>
+                    <li><a href="index.html?map=03_NYC_747">747 Airliner</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=04_NYC_UNATCOIsland">Liberty Island – After the Airfield</a>
+                <ul>
+                    <li><a href="index.html?map=04_NYC_UNATCOHQ">UNATCO Headquarters</a></li>
+                    <li><a href="index.html?map=04_NYC_Street">Hell’s Kitchen Streets</a></li>
+                    <li><a href="index.html?map=04_NYC_Hotel">’Ton Hotel</a></li>
+                    <li><a href="index.html?map=04_NYC_Bar">Underworld Tavern</a></li>
+                    <li><a href="index.html?map=04_NYC_Smug">Smuggler’s Hideout</a></li>
+                    <li><a href="index.html?map=04_NYC_Underground">New York Sewers</a></li>
+                    <li><a href="index.html?map=04_NYC_NSFHQ">NSF Headquarters at the 20th Street Warehouse</a></li>
+                    <li><a href="index.html?map=04_NYC_BatteryPark">Battery Park</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=05_NYC_UNATCOMJ12lab">Escape from the Majestic 12 Facility</a>
+                <ul>
+                    <li><a href="index.html?map=05_NYC_UNATCOHQ">UNATCO Headquarters</a></li>
+                    <li><a href="index.html?map=05_NYC_UNATCOIsland">Liberty Island</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=06_HongKong_Helibase">Hong Kong – Majestic 12 Helibase</a>
+                <ul>
+                    <li><a href="index.html?map=06_HongKong_WanChai_Market">Wan Chai Market</a></li>
+                    <li><a href="index.html?map=06_HongKong_WanChai_Underworld">Lucky Money Club</a></li>
+                    <li><a href="index.html?map=06_HongKong_WanChai_Canal">Wan Chai Waterways</a></li>
+                    <li><a href="index.html?map=06_HongKong_WanChai_Street">Tonnochi Road</a></li>
+                    <li><a href="index.html?map=06_HongKong_TongBase">Tracer Tong’s Laboratory</a></li>
+                    <li><a href="index.html?map=06_HongKong_VersaLife">VersaLife Offices</a></li>
+                    <li><a href="index.html?map=06_HongKong_MJ12lab">VersaLife’s Majestic 12 Laboratory</a></li>
+                    <li><a href="index.html?map=06_HongKong_WanChai_Garage">Canal Road Tunnel</a></li>
+                    <li><a href="index.html?map=06_HongKong_Storage">VersaLife Nanotech Containment</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=08_NYC_Street">Return to Hell’s Kitchen</a>
+                <ul>
+                    <li><a href="index.html?map=08_NYC_Hotel">’Ton Hotel</a></li>
+                    <li><a href="index.html?map=08_NYC_Bar">Underworld Tavern</a></li>
+                    <li><a href="index.html?map=08_NYC_FreeClinic">Free Clinic</a></li>
+                    <li><a href="index.html?map=08_NYC_Smug">Smuggler’s Hideout</a></li>
+                    <li><a href="index.html?map=08_NYC_Underground">New York Sewers</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=09_NYC_Dockyard">Brooklyn Naval Shipyards</a>
+                <ul>
+                    <li><a href="index.html?map=09_NYC_ShipFan">Naval Assembly Building Ventilation</a></li>
+                    <li><a href="index.html?map=09_NYC_Ship">Superfreighter Upper Decks</a></li>
+                    <li><a href="index.html?map=09_NYC_ShipBelow">Superfreighter Lower Decks</a></li>
+                    <li><a href="index.html?map=09_NYC_Graveyard">Lower East Side Cemetery</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=10_Paris_Catacombs">Paris – Denfert-Rochereau</a>
+                <ul>
+                    <li><a href="index.html?map=10_Paris_Catacombs_Tunnels">Paris Catacombs</a></li>
+                    <li><a href="index.html?map=10_Paris_Metro">Champs-Élysées</a></li>
+                    <li><a href="index.html?map=10_Paris_Club">La Porte de l’Enfer Nightclub</a></li>
+                    <li><a href="index.html?map=10_Paris_Chateau">Château DuClare</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=11_Paris_Cathedral">Paris – Knights Templar Cathedral</a>
+                <ul>
+                    <li><a href="index.html?map=11_Paris_Underground">Paris Metro Station</a></li>
+                    <li><a href="index.html?map=11_Paris_Everett">Morgan Everett’s Home</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=12_Vandenberg_Cmd">Vandenberg Air Force Base</a>
+                <ul>
+                    <li><a href="index.html?map=12_Vandenberg_Computer">Vandenberg Computer Center</a></li>
+                    <li><a href="index.html?map=12_Vandenberg_Tunnels">Vandenberg Tunnels</a></li>
+                    <li><a href="index.html?map=12_Vandenberg_Gas">Abandoned Gas Station</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=14_Vandenberg_Sub">OceanLab – Majestic 12 Submarine Base</a>
+                <ul>
+                    <li><a href="index.html?map=14_OceanLab_Lab">OceanLab Research Facility</a></li>
+                    <li><a href="index.html?map=14_OceanLab_UC">OceanLab Universal Constructor</a></li>
+                    <li><a href="index.html?map=14_Oceanlab_Silo">Missile Silo</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=15_Area51_Bunker">Area 51 – Bunker</a>
+                <ul>
+                    <li><a href="index.html?map=15_Area51_Entrance">Area 51 Entrance</a></li>
+                    <li><a href="index.html?map=15_Area51_Final">Area 51 Interior</a></li>
+                    <li><a href="index.html?map=15_Area51_Page">Bob Page’s Complex</a></li>
+                </ul>
+            </li>
+            <li><a href="index.html?map=99_Endgame1">Ending – New Dark Age</a>
+                <ul>
+                    <li><a href="index.html?map=99_Endgame2">Ending – Helios</a></li>
+                    <li><a href="index.html?map=99_Endgame3">Ending – Illuminati</a></li>
+                    <li><a href="index.html?map=99_Endgame4">Dance Party Easter Egg</a></li>
+                </ul>
+            </li>
         </ul>
     </main>
 </body>
