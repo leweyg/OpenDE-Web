@@ -60,10 +60,12 @@ Startup restores the `Engine.Input` section from the packaged `DefUser.ini`, rem
 | X | Toggle crouch | Latch the same X binding once per press. Either crouch input can keep it held |
 | T | Throw or drop the held item | Forward Tab with `Tab=DropItem`. Classic T remains unbound |
 | F / V | Next / previous belt item | Emit one synthetic wheel step per press using `MouseWheelDown=NextBeltItem` and `MouseWheelUp=PrevBeltItem`. Classic F/V keep CenterView/LookDown |
-| Y | Equip or unequip | Forward Backspace |
+| Backspace | Equip or unequip | Native binding in both modes |
 | R | Reload | Forward Semicolon |
 | Z | Zoom | Forward Left Bracket, the demo's zoom binding |
 | Tab | Inventory | Forward I with `I=ShowInventoryWindow`. Classic Tab retains DropItem |
+
+The static player includes Cheats, Spawns, and Passwords menus. Web mode cheat keys use the same console prompt as the cheat menu: `Y` opens the targeted door or device, `P` spawns a crowbar, `I` toggles invincibility and enables invisibility, and `U` destroys the targeted object. Classic mode preserves its native key bindings. The existing hosted demo asset configuration is unchanged.
 
 Load [controls.js](controls.js) after the page defines `Module` and before Emscripten's loader. In `onRuntimeInitialized`, after restoring browser storage and before the game starts, read the saved `/home/web_user/.local/share/deusex/User.ini` or fall back to `/game/System/User.ini`. Write the stable native binding map and helper axes to the browser's user file, preserve unrelated settings, and force `bToggleCrouch=False` so the web shim can own crouch state. Track synthetic events so the keyboard remaps leave synthetic C/Z from scrolling alone and the wheel handler lets synthetic F/V item cycling through. Release remapped keys and crouch state when focus or pointer capture is lost.
 

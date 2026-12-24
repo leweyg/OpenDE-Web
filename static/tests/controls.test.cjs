@@ -8,7 +8,7 @@ const vm = require("node:vm");
 // aliases are exercised, not just a subset of shortcut bindings.
 const classicIni = fs.readFileSync(path.join(__dirname, "fixtures/DefUser.ini"), "utf8");
 
-function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n") {
+function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenus = false, query = "") {
     const listeners = new Map();
     const canvasListeners = new Map();
     const shortcutListeners = new Map();
@@ -27,6 +27,7 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n") {
     };
     const actions = [];
     const keyEvents = [];
+    const consoleInput = [];
     const touchEvents = [];
     const mouseEvents = [];
     let settings;
@@ -55,6 +56,8 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n") {
             if (event.type === "keydown" || event.type === "keyup") {
                 keyEvents.push([event.type, event.code]);
             }
+            if (event.type === "keydown") consoleInput.push(event.code);
+            if (event.type === "keypress") consoleInput.push(String.fromCodePoint(event.charCode));
             if (event.type.startsWith("touch")) touchEvents.push(event.type);
             if (event.type.startsWith("mouse")) mouseEvents.push([event.type, event.button]);
             if (event.type !== "wheel") return;
@@ -70,32 +73,71 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n") {
         }
     };
     const Module = { postRun: [] };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../controls.js"), "utf8"), {
+    class MenuElement {
+        children = [];
+        get firstElementChild() { return this.children[0]; }
+        append(...children) { for (const child of children) child.parentElement = this; this.children.push(...children); }
+        listeners = new Map();
+        addEventListener(type, callback) { this.listeners.set(type, callback); }
+        replaceChildren(...children) { this.children = children; }
+    }
+    const elements = { canvas, "game-shortcuts": shortcuts, "touch-laptop": modeCheckbox };
+    if (withCodeMenus) {
+        const codeMenus = elements["game-code-menus"] = new MenuElement();
+        for (const id of ["game-code-cheats", "game-code-spawns", "game-code-passwords"]) {
+            const dropdown = new MenuElement();
+            const panel = elements[id] = new MenuElement();
+            panel.parentElement = dropdown;
+            dropdown.append(new MenuElement(), panel);
+            codeMenus.append(dropdown);
+        }
+    }
+    const context = vm.createContext({
         Module,
+        startMaps: vm.runInNewContext("(" + html.match(/var startMaps = (\{[\s\S]*?\});/)[1] + ")"),
         FS: {
             analyzePath: () => ({ exists: true }), readFile: file => file === "/game/System/DefUser.ini" ? classicIni : ini,
             mkdirTree() {}, writeFile: (file, text) => { settings = text; }
         },
-        document: { getElementById: id => ({ canvas, "game-shortcuts": shortcuts, "touch-laptop": modeCheckbox })[id] ?? null, addEventListener() {} },
+        document: {
+            baseURI: "http://localhost/index.html" + query,
+            getElementById: id => elements[id] ?? null,
+            createElement: () => new MenuElement(),
+            addEventListener() {}
+        },
         window: {
             addEventListener(type, listener) {
                 if (!listeners.has(type)) listeners.set(type, []);
                 listeners.get(type).push(listener);
             }
         },
-        Event: InputEvent, KeyboardEvent: InputEvent, MouseEvent: InputEvent, WheelEvent, setTimeout, clearTimeout
+        Event: InputEvent, KeyboardEvent: InputEvent, MouseEvent: InputEvent, WheelEvent,
+        URL, userRoot: "/home/web_user/.local/share", setTimeout, clearTimeout
     });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../controls.js"), "utf8"), context);
+    if (withCodeMenus) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, "../game-code-menus.js"), "utf8"), context);
+    }
     Module.onRuntimeInitialized();
     Module.postRun.forEach(callback => callback());
     return {
-        actions, keyEvents, touchEvents, mouseEvents, settings,
+        actions, keyEvents, consoleInput, touchEvents, mouseEvents, settings,
         hints,
+        currentPasswords() {
+            const panel = elements["game-code-passwords"];
+            panel.parentElement.firstElementChild.listeners.get("click")();
+            return panel.children[0].children.map(child => child.textContent);
+        },
         setWebMode(enabled) {
             modeCheckbox.checked = enabled;
             modeListeners.get("change")();
         },
         shortcut(code) {
             shortcutListeners.get("click")({ target: { closest: () => ({ dataset: { key: code } }) } });
+        },
+        cheatButton(label, code) {
+            assert.ok(html.includes(`data-cheat-key=${code}>${label} `));
+            shortcutListeners.get("click")({ target: { closest: () => ({ dataset: { cheatKey: code } }) } });
         },
         wheel(deltaY, deltaX = 0) {
             const event = new WheelEvent("wheel", { target: canvas, deltaY, deltaX });
@@ -122,8 +164,8 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n") {
             this.touch("touchstart", timeStamp);
             this.touch("touchend", timeStamp + 30);
         },
-        key(type, code) {
-            const event = new InputEvent(type, { code, target: canvas });
+        key(type, code, options = {}) {
+            const event = new InputEvent(type, { code, target: canvas, ...options });
             dispatch(event);
             return event;
         }
@@ -141,6 +183,61 @@ test("shortcut hints start in web mode and follow mode changes both ways", () =>
     ]);
     game.setWebMode(true);
     assert.equal(game.hints[0].textContent, "(touch-hold)");
+});
+
+test("the three cheat buttons submit the matching commands in either mode", () => {
+    const game = createGame(undefined, true);
+    const prompt = ["Backquote", ...Array(4).fill("Backspace")];
+    const enable = "Set DeusEx.JCDentonMale bCheatsEnabled True";
+    for (const webMode of [true, false]) {
+        game.setWebMode(webMode);
+        for (const [label, code, command] of [
+            ["Hack", "KeyY", "OpenSesame"],
+            ["Destroy", "KeyU", "Tantalus"],
+            ["Crowbar", "KeyP", "Summon WeaponCrowbar"]
+        ]) {
+            game.cheatButton(label, code);
+            assert.deepEqual(game.consoleInput.splice(0), [
+                ...prompt, ...enable, "Enter", ...prompt, ...command, "Enter"
+            ]);
+        }
+    }
+});
+
+test("cheat hotkeys submit commands through Talk only in Web mode", async () => {
+    const game = createGame(undefined, true);
+    const input = engineIni(game.settings).get("Engine.Input");
+    const enable = "Set DeusEx.JCDentonMale bCheatsEnabled True";
+    const prompt = ["Backquote", ...Array(4).fill("Backspace")];
+    assert.equal(input.get("Tilde"), "Talk");
+    assert.equal(input.get("I"), "ShowInventoryWindow");
+    for (const [code, command] of Object.entries({
+        KeyY: "OpenSesame", KeyP: "Summon WeaponCrowbar", KeyI: "God", KeyU: "Tantalus"
+    })) {
+        assert.equal(game.key("keydown", code).stopped, true);
+        assert.equal(game.key("keydown", code, { repeat: true }).stopped, true);
+        assert.equal(game.key("keyup", code).stopped, true);
+        assert.deepEqual(game.consoleInput.splice(0), [
+            ...prompt, ...enable, "Enter", ...prompt, ...command, "Enter"
+        ]);
+    }
+
+    // God was submitted immediately; invisibility gets its own later prompt.
+    assert.deepEqual(game.consoleInput, []);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.deepEqual(game.consoleInput.splice(0), [...prompt, ..."Invisible True", "Enter"]);
+
+    game.setWebMode(false);
+    for (const code of ["KeyY", "KeyP", "KeyI", "KeyU"]) {
+        assert.equal(game.key("keydown", code).stopped, undefined);
+        assert.equal(game.key("keyup", code).stopped, undefined);
+    }
+    assert.deepEqual(game.consoleInput, []);
+
+    game.setWebMode(true);
+    game.key("keydown", "Tab");
+    game.key("keyup", "Tab");
+    assert.deepEqual(game.consoleInput, ["KeyI"]);
 });
 
 // Match the engine parser's LF line boundaries; do not silently repair a
@@ -395,4 +492,21 @@ test("hold-and-drag right-clicks then looks, while a quick drag keeps moving and
     ]);
     assert.deepEqual(game.mouseEvents, []);
     assert.deepEqual(game.touchEvents, []);
+});
+
+
+test("password accounts resolve level shortcuts and explicit map URLs", () => {
+    for (const query of ["?level=unatco_hq", "?map=01_NYC_UNATCOHQ", "?map=01_nyc_unatcohq"]) {
+        const accounts = createGame(undefined, true, query).currentPasswords();
+        assert.ok(accounts.some(text => text.includes("ajacobson / calvo")), query);
+    }
+    for (const query of ["?level=game", "?level=unatco_hq&map=01_NYC_UNATCOIsland"]) {
+        const accounts = createGame(undefined, true, query).currentPasswords();
+        assert.ok(accounts.some(text => text.includes("NSF001 / smashthestate")), query);
+        assert.ok(!accounts.some(text => text.includes("ajacobson")), query);
+    }
+    for (const query of ["?level=training", "?level=unknown", "?level=toString", ""]) {
+        assert.deepEqual(createGame(undefined, true, query).currentPasswords(),
+            ["No passwords listed for this level."]);
+    }
 });
