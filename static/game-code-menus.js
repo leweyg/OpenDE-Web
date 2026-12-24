@@ -121,10 +121,21 @@
         Module.sendGameInput(commands.flatMap(text => [...openPrompt, { text }, enter]));
     }
 
+    let invisibilityTimer = null;
+    function godModeAndInvisibility() {
+        runCommands(enableCheats, godMode);
+        // Give the engine time to consume God before opening the next prompt.
+        clearTimeout(invisibilityTimer);
+        invisibilityTimer = setTimeout(() => {
+            invisibilityTimer = null;
+            runCommands("Invisible True");
+        }, 150);
+    }
+
     Module.cheatShortcuts = new Map([
         ["KeyY", () => runCommands(enableCheats, openTarget)],
         ["KeyP", () => runCommands(enableCheats, `Summon ${crowbar}`)],
-        ["KeyI", () => runCommands(enableCheats, godMode)],
+        ["KeyI", godModeAndInvisibility],
         ["KeyU", () => runCommands(enableCheats, destroyTarget)]
     ]);
 
@@ -268,7 +279,12 @@
         for (const login of logins) addLogin(level, ...login);
     }
 
-    let activeMap = new URL(document.baseURI).searchParams.get("map") ?? "";
+    const parameters = new URL(document.baseURI).searchParams;
+    const level = parameters.get("level");
+    // Reuse the player's shortcut mapping so demo and streaming URLs agree.
+    const shortcutMap = typeof startMaps !== "undefined" &&
+        Object.prototype.hasOwnProperty.call(startMaps, level) ? startMaps[level] : "";
+    let activeMap = parameters.get("map") || shortcutMap;
     function showMapLogins() {
         currentLogins.replaceChildren();
         const logins = loginsByMap.get(activeMap.toLowerCase());

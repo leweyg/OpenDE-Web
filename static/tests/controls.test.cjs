@@ -8,7 +8,7 @@ const vm = require("node:vm");
 // aliases are exercised, not just a subset of shortcut bindings.
 const classicIni = fs.readFileSync(path.join(__dirname, "fixtures/DefUser.ini"), "utf8");
 
-function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenus = false) {
+function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenus = false, query = "") {
     const listeners = new Map();
     const canvasListeners = new Map();
     const shortcutListeners = new Map();
@@ -76,8 +76,10 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenu
     class MenuElement {
         children = [];
         get firstElementChild() { return this.children[0]; }
-        append(...children) { this.children.push(...children); }
-        addEventListener() {}
+        append(...children) { for (const child of children) child.parentElement = this; this.children.push(...children); }
+        listeners = new Map();
+        addEventListener(type, callback) { this.listeners.set(type, callback); }
+        replaceChildren(...children) { this.children = children; }
     }
     const elements = { canvas, "game-shortcuts": shortcuts, "touch-laptop": modeCheckbox };
     if (withCodeMenus) {
@@ -92,12 +94,13 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenu
     }
     const context = vm.createContext({
         Module,
+        startMaps: vm.runInNewContext("(" + html.match(/var startMaps = (\{[\s\S]*?\});/)[1] + ")"),
         FS: {
             analyzePath: () => ({ exists: true }), readFile: file => file === "/game/System/DefUser.ini" ? classicIni : ini,
             mkdirTree() {}, writeFile: (file, text) => { settings = text; }
         },
         document: {
-            baseURI: "http://localhost/index.html",
+            baseURI: "http://localhost/index.html" + query,
             getElementById: id => elements[id] ?? null,
             createElement: () => new MenuElement(),
             addEventListener() {}
@@ -120,6 +123,11 @@ function createGame(ini = "[Engine.Input]\nX=Duck\nTab=DropItem\n", withCodeMenu
     return {
         actions, keyEvents, consoleInput, touchEvents, mouseEvents, settings,
         hints,
+        currentPasswords() {
+            const panel = elements["game-code-passwords"];
+            panel.parentElement.firstElementChild.listeners.get("click")();
+            return panel.children[0].children.map(child => child.textContent);
+        },
         setWebMode(enabled) {
             modeCheckbox.checked = enabled;
             modeListeners.get("change")();
@@ -196,7 +204,7 @@ test("the three cheat buttons submit the matching commands in either mode", () =
     }
 });
 
-test("cheat hotkeys submit commands through Talk only in Web mode", () => {
+test("cheat hotkeys submit commands through Talk only in Web mode", async () => {
     const game = createGame(undefined, true);
     const input = engineIni(game.settings).get("Engine.Input");
     const enable = "Set DeusEx.JCDentonMale bCheatsEnabled True";
@@ -213,6 +221,11 @@ test("cheat hotkeys submit commands through Talk only in Web mode", () => {
             ...prompt, ...enable, "Enter", ...prompt, ...command, "Enter"
         ]);
     }
+
+    // God was submitted immediately; invisibility gets its own later prompt.
+    assert.deepEqual(game.consoleInput, []);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.deepEqual(game.consoleInput.splice(0), [...prompt, ..."Invisible True", "Enter"]);
 
     game.setWebMode(false);
     for (const code of ["KeyY", "KeyP", "KeyI", "KeyU"]) {
@@ -479,4 +492,21 @@ test("hold-and-drag right-clicks then looks, while a quick drag keeps moving and
     ]);
     assert.deepEqual(game.mouseEvents, []);
     assert.deepEqual(game.touchEvents, []);
+});
+
+
+test("password accounts resolve level shortcuts and explicit map URLs", () => {
+    for (const query of ["?level=unatco_hq", "?map=01_NYC_UNATCOHQ", "?map=01_nyc_unatcohq"]) {
+        const accounts = createGame(undefined, true, query).currentPasswords();
+        assert.ok(accounts.some(text => text.includes("ajacobson / calvo")), query);
+    }
+    for (const query of ["?level=game", "?level=unatco_hq&map=01_NYC_UNATCOIsland"]) {
+        const accounts = createGame(undefined, true, query).currentPasswords();
+        assert.ok(accounts.some(text => text.includes("NSF001 / smashthestate")), query);
+        assert.ok(!accounts.some(text => text.includes("ajacobson")), query);
+    }
+    for (const query of ["?level=training", "?level=unknown", "?level=toString", ""]) {
+        assert.deepEqual(createGame(undefined, true, query).currentPasswords(),
+            ["No passwords listed for this level."]);
+    }
 });
