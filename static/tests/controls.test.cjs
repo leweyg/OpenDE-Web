@@ -185,7 +185,7 @@ test("shortcut hints start in web mode and follow mode changes both ways", () =>
     assert.equal(game.hints[0].textContent, "(touch-hold)");
 });
 
-test("the three cheat buttons submit the matching commands in either mode", () => {
+test("the three cheat buttons submit the matching commands in either mode", async () => {
     const game = createGame(undefined, true);
     const prompt = ["Backquote", ...Array(4).fill("Backspace")];
     const enable = "Set DeusEx.JCDentonMale bCheatsEnabled True";
@@ -193,13 +193,17 @@ test("the three cheat buttons submit the matching commands in either mode", () =
         game.setWebMode(webMode);
         for (const [label, code, command] of [
             ["Hack", "KeyY", "OpenSesame"],
-            ["Destroy", "KeyU", "Tantalus"],
+            ["Invisible", "KeyI", "God"],
             ["Crowbar", "KeyP", "Summon WeaponCrowbar"]
         ]) {
             game.cheatButton(label, code);
             assert.deepEqual(game.consoleInput.splice(0), [
                 ...prompt, ...enable, "Enter", ...prompt, ...command, "Enter"
             ]);
+            if (code === "KeyI") {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                assert.deepEqual(game.consoleInput.splice(0), [...prompt, ..."Invisible True", "Enter"]);
+            }
         }
     }
 });
